@@ -1,0 +1,695 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PITWALL · Live F1</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0b0f14; --panel:#121820; --panel2:#18202b; --line:#233040; --text:#e6edf3; --mute:#8b9bb0; --dim:#5d6d82;
+  --accent:#ff1e3c; --accent2:#2fb4ff; --good:#3ddc97; --warn:#ff8a4c; --bad:#ff5470; --gold:#ffd166;
+  --purple:#b14cff; --green:#2ee06e; --yellow:#e8c547; --pitc:#4a90ff;
+  --soft:#ff3b3b; --medium:#ffd12e; --hard:#eef1f4; --inter:#3fbf55; --wet:#2f7bff;
+  --mono:'JetBrains Mono',ui-monospace,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 Inter,system-ui,sans-serif}
+a{color:var(--accent2)}
+.wrap{max-width:1600px;margin:0 auto;padding:0 16px 40px}
+header.top{display:flex;align-items:center;gap:14px;padding:12px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.logo{font-weight:800;letter-spacing:.14em;font-size:18px}
+.logo span{color:var(--accent)}
+.sub{color:var(--mute);font-size:12px}
+.grow{flex:1}
+.ctrl{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+input,select,button{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:7px;padding:6px 9px;font:inherit;font-size:13px}
+button{cursor:pointer}
+button:hover{border-color:var(--accent2)}
+button.on{background:var(--text);color:#0b0f14;border-color:var(--text);font-weight:700}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;border-radius:0;padding:6px 12px;font-weight:600;letter-spacing:.06em}
+.live{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--mute)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--dim)}
+.dot.on{background:var(--bad);animation:pulse 1.6s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(255,84,112,.6)}70%{box-shadow:0 0 0 8px rgba(255,84,112,0)}100%{box-shadow:0 0 0 0 rgba(255,84,112,0)}}
+.replaybar{display:none;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.replaybar.show{display:flex}
+.replaybar input[type=range]{flex:1;min-width:180px;padding:0;accent-color:var(--accent)}
+.marks{display:flex;gap:4px;flex-wrap:wrap}
+.marks button{padding:2px 7px;font-size:11px}
+.mono{font-family:var(--mono)}
+.banner{display:none;margin-top:10px;padding:8px 14px;border-radius:10px;font-weight:800;letter-spacing:.12em;text-align:center}
+.banner.show{display:block}
+.banner.sc{background:#e8c547;color:#1a1500}.banner.vsc{background:#e8c54733;color:#ffe08a;border:1px solid #e8c547}
+.banner.red{background:#e0213a;color:#fff}.banner.yellow{background:#e8c54722;color:#ffe08a;border:1px dashed #e8c54788}
+
+.hero{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:14px;margin-top:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;min-width:0}
+.card h3{margin:0 0 10px;font-size:12px;letter-spacing:.09em;text-transform:uppercase;color:var(--mute);font-weight:600;display:flex;align-items:center;gap:8px}
+.card h3 .r{margin-left:auto;text-transform:none;letter-spacing:0;font-weight:400}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:14px}
+.span2{grid-column:span 2}.span3{grid-column:1/-1}
+.head{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:4px}
+.head .ttl{font-size:17px;font-weight:700}
+.head .big{font:700 24px var(--mono)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{background:var(--panel2);border:1px solid var(--line);border-radius:20px;padding:2px 9px;font-size:12px;color:var(--mute)}
+.chip b{color:var(--text);font-weight:600}
+.chip.t-1{border-color:#2ee06e55;color:#7ff0a8}.chip.t-2,.chip.t-6,.chip.t-7{border-color:#e8c54777;color:#ffe08a}
+.chip.t-4{background:#e8c547;color:#1a1500;font-weight:700}.chip.t-5{background:#e0213a;color:#fff;font-weight:700}
+#map{width:100%;height:auto;display:block;user-select:none}
+#map .trk{fill:none;stroke:#3a4656;stroke-width:22;stroke-linejoin:round;stroke-linecap:round}
+#map .trk2{fill:none;stroke:#1b232e;stroke-width:14;stroke-linejoin:round}
+#map text.corner{fill:#5d6d82;font:600 60px Inter;text-anchor:middle;dominant-baseline:central}
+#map .car text{font:700 66px var(--mono);dominant-baseline:central}
+#map .car{cursor:pointer}
+.maplegend{display:flex;gap:12px;flex-wrap:wrap;font-size:11.5px;color:var(--mute);margin-top:6px}
+.maplegend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:-1px}
+.pitlist{font-size:12px;color:var(--mute);margin-top:4px}
+
+table.tower{width:100%;border-collapse:collapse;font-size:13px}
+.tower th{font-size:10.5px;color:var(--dim);text-transform:uppercase;letter-spacing:.06em;font-weight:600;text-align:right;padding:4px 5px;border-bottom:1px solid var(--line);white-space:nowrap}
+.tower td{padding:3px 5px;text-align:right;border-bottom:1px solid #1a2330;white-space:nowrap}
+.tower th:nth-child(-n+3),.tower td:nth-child(-n+3){text-align:left}
+.tower tr{cursor:pointer}
+.tower tr:hover td{background:#16202c}
+.tower tr.sel td{background:#1d2a3a}
+.tower tr.ko td{opacity:.42}
+.tower tr.cutline td{border-bottom:2px dashed var(--bad)}
+.tower td.pos{font:700 13px var(--mono);width:26px}
+.drv{display:flex;align-items:center;gap:7px}
+.drv i{width:4px;height:16px;border-radius:2px}
+.drv b{font-family:var(--mono);letter-spacing:.03em}
+.drv small{color:var(--dim);font-size:11px}
+.chg{font:600 11px var(--mono)}.up{color:var(--good)}.dn{color:var(--bad)}
+.pb{color:var(--green)}.ob{color:var(--purple)}.old{color:var(--dim)}
+.inr{color:var(--good);font-weight:700}
+.tyre{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;border:2.5px solid;font:800 9.5px Inter;margin-right:4px;vertical-align:-4px}
+.tyre.SOFT{border-color:var(--soft);color:var(--soft)}.tyre.MEDIUM{border-color:var(--medium);color:var(--medium)}.tyre.HARD{border-color:var(--hard);color:var(--hard)}
+.tyre.INTERMEDIATE{border-color:var(--inter);color:var(--inter)}.tyre.WET{border-color:var(--wet);color:var(--wet)}.tyre.UNKNOWN,.tyre.TEST_UNKNOWN{border-color:var(--dim);color:var(--dim)}
+.used{opacity:.55}
+.tag{display:inline-block;font:700 10px Inter;letter-spacing:.06em;padding:1px 6px;border-radius:4px;background:var(--panel2);color:var(--mute)}
+.tag.pit{background:#4a90ff22;color:#8fbaff}.tag.out{background:#ff8a4c22;color:#ffb08a}.tag.push{background:#b14cff26;color:#d6a6ff}
+.tag.ret{background:#ff547022;color:#ff8da0}.tag.ko{background:#ff547022;color:#ff8da0}
+.segs{display:inline-flex;gap:1px;vertical-align:middle}
+.segs i{width:5px;height:9px;border-radius:1px;background:#263140}
+.segs i.s2048{background:var(--yellow)}.segs i.s2049{background:var(--green)}.segs i.s2051{background:var(--purple)}.segs i.s2064{background:var(--pitc)}
+.segs i.gap{width:3px;background:transparent}
+.scroll{max-height:520px;overflow:auto}
+.towerwrap{overflow-x:auto}
+.note{font-size:11.5px;color:var(--dim);margin-top:6px}
+.list .it{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid #1a2330;font-size:13px}
+.list .it:last-child{border:0}
+.list .it .m{margin-left:auto;font-family:var(--mono);font-size:12px;color:var(--mute);text-align:right}
+.ev{font-size:12.5px;padding:4px 0;border-bottom:1px solid #1a2330;display:flex;gap:8px}
+.ev .tm{color:var(--dim);font-family:var(--mono);font-size:11px;min-width:54px}
+.ev.pass .k{color:var(--good)}.ev.pit .k{color:#8fbaff}.ev.fl .k{color:var(--purple)}.ev.flag .k{color:var(--gold)}.ev.steward .k{color:var(--warn)}.ev.out .k{color:var(--bad)}
+.ev .k{font-weight:700;font-size:10px;letter-spacing:.06em;min-width:44px}
+svg.ch text{fill:var(--mute);font:10.5px Inter,sans-serif}
+svg.ch .ax{stroke:#233040}
+.bar{height:8px;border-radius:4px;background:#263140;overflow:hidden}
+.bar > div{height:100%}
+.empty{color:var(--dim);font-size:13px;padding:10px 0}
+.pill{font:600 11px var(--mono);padding:1px 6px;border-radius:5px;background:var(--panel2)}
+.pill.g{color:var(--good)}.pill.b{color:var(--bad)}.pill.p{color:var(--purple)}
+.modal{position:fixed;inset:0;background:#000a;display:none;align-items:center;justify-content:center;z-index:20;padding:16px}
+.modal.show{display:flex}
+.modal .box{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;width:min(720px,100%);max-height:80vh;overflow:auto}
+.sess{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid #1a2330;font-size:13px}
+.sess .m{margin-left:auto}
+@media (max-width:1100px){.hero{grid-template-columns:1fr}.grid{grid-template-columns:1fr 1fr}.span2{grid-column:1/-1}}
+@media (max-width:700px){.grid{grid-template-columns:1fr}.wrap{padding:0 10px 30px}.hide-s{display:none}.tower td,.tower th{padding:3px 3px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top">
+  <div class="logo">PIT<span>WALL</span></div>
+  <div class="sub" id="sessTitle">connecting…</div>
+  <div class="grow"></div>
+  <div class="ctrl">
+    <select id="src" title="Data source"></select>
+    <button id="importBtn" title="Replay any past session with real GPS (OpenF1)">Past sessions…</button>
+    <div class="seg" id="modeSeg"><button data-m="race">RACE</button><button data-m="quali">QUALI</button></div>
+    <span class="live"><span class="dot" id="liveDot"></span><span id="liveTxt">—</span></span>
+  </div>
+</header>
+<div class="replaybar" id="rbar">
+  <button id="rStart" title="Back 60s">⟲ 60s</button>
+  <button id="rPlay">⏸</button>
+  <select id="rSpeed"><option>1</option><option>2</option><option>5</option><option selected>10</option><option>30</option><option>60</option></select>
+  <input type="range" id="rPos" min="0" max="100" step="1" value="0">
+  <span class="mono" id="rTime">0:00</span>
+  <div class="marks" id="rMarks"></div>
+</div>
+<div class="banner" id="banner"></div>
+
+<div class="hero">
+  <div class="card">
+    <div class="head"><span class="ttl" id="hTitle">—</span><span class="big" id="hBig"></span><span class="grow"></span><div class="chips" id="hChips"></div></div>
+    <svg id="map" viewBox="0 0 100 100"></svg>
+    <div class="pitlist" id="pitList"></div>
+    <div class="maplegend" id="mapLegend"></div>
+  </div>
+  <div class="card">
+    <h3 id="towerTitle">Timing<span class="r" id="towerNote"></span></h3>
+    <div class="towerwrap"><table class="tower" id="tower"></table></div>
+  </div>
+</div>
+
+<div class="grid" id="raceGrid">
+  <div class="card span2"><h3>Lap chart<span class="r">positions at each line crossing · click drivers in the tower to highlight</span></h3><div id="cLap"></div></div>
+  <div class="card"><h3>Battles<span class="r">within 1.0s</span></h3><div id="cBattles" class="list"></div><h3 style="margin-top:12px">Catching<span class="r">last-5-lap pace</span></h3><div id="cCatch" class="list"></div></div>
+  <div class="card span2"><h3>Gap to leader<span class="r">seconds at each line crossing</span></h3><div id="cGap"></div></div>
+  <div class="card"><h3>Pit now?<span class="r" id="plNote"></span></h3><div id="cWindow" class="scroll" style="max-height:330px"></div></div>
+  <div class="card span2"><h3>Pace<span class="r">lap times · hollow = pit lap, faded = SC/VSC</span></h3><div id="cPace"></div></div>
+  <div class="card"><h3>Pace &amp; degradation<span class="r">clean laps</span></h3><div id="cDeg" class="scroll" style="max-height:330px"></div></div>
+  <div class="card span2"><h3>Tyre strategy</h3><div id="cStrat"></div></div>
+  <div class="card"><h3>Race feed</h3><div id="cFeed" class="scroll" style="max-height:330px"></div></div>
+  <div class="card span3"><h3>Race control</h3><div id="cRcm" class="scroll" style="max-height:220px"></div></div>
+</div>
+
+<div class="grid" id="qualiGrid">
+  <div class="card"><h3>On a flying lap<span class="r">projected vs best</span></h3><div id="qLive" class="list"></div></div>
+  <div class="card"><h3>Drop zone<span class="r" id="qCutNote"></span></h3><div id="qDanger" class="list"></div></div>
+  <div class="card"><h3>Time left on the table<span class="r">ideal lap vs best</span></h3><div id="qIdeal" class="scroll" style="max-height:330px"></div></div>
+  <div class="card span2"><h3>Track evolution<span class="r">every completed lap · line = best so far</span></h3><div id="qEvo"></div></div>
+  <div class="card"><h3>Sector kings &amp; speed trap</h3><div id="qKings"></div></div>
+  <div class="card"><h3>Teammate battles</h3><div id="qMates" class="list"></div></div>
+  <div class="card"><h3>Q1 · Q2 · Q3</h3><div id="qParts" class="scroll" style="max-height:330px"></div></div>
+  <div class="card"><h3>Race control</h3><div id="qRcm" class="scroll" style="max-height:330px"></div></div>
+</div>
+</div>
+
+<div class="modal" id="imp"><div class="box">
+  <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px"><b>Replay a past session</b><span class="sub">OpenF1 · real GPS car positions</span><span class="grow"></span>
+  <select id="impYear"><option>2026</option><option>2025</option><option>2024</option><option>2023</option></select><button id="impClose">Close</button></div>
+  <div id="impList" class="empty">Loading…</div>
+</div></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const NS = 'http://www.w3.org/2000/svg';
+const qs = new URLSearchParams(location.search);
+const S = {src: qs.get('src') || 'live', mode: qs.get('mode') || null, p: null, fetchedAt: 0, track: null, trackKey: null,
+  playing: true, speed: 10, cursor: parseFloat(qs.get('t') || '0'), lastTick: performance.now(), sel: new Set(),
+  disp: {}, inflight: false, pts: null, cum: null, lastGps: {}};
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmtLap = s => s == null ? '' : (s >= 60 ? Math.floor(s/60) + ':' + (s%60).toFixed(3).padStart(6,'0') : s.toFixed(3));
+const fmtT = s => { s = Math.max(0, Math.round(s)); const h = Math.floor(s/3600), m = Math.floor(s%3600/60), x = s%60; return (h ? h+':'+String(m).padStart(2,'0') : m) + ':' + String(x).padStart(2,'0'); };
+const sgn = (v, d=3) => v == null ? '' : (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(d);
+const TY = {SOFT:'S', MEDIUM:'M', HARD:'H', INTERMEDIATE:'I', WET:'W'};
+const tyre = t => t ? `<span class="tyre ${esc(t.c)} ${t.new ? '' : 'used'}" title="${esc(t.c)} ${t.new?'new':'used'}">${TY[t.c] || '?'}</span><span class="mono">${t.age ?? ''}</span>` : '';
+const drvMap = () => Object.fromEntries((S.p?.drivers || []).map(d => [d.num, d]));
+const tla = n => drvMap()[n]?.tla || n;
+const col = n => drvMap()[n]?.color || '#888';
+const dchip = n => `<span class="drv"><i style="background:${col(n)}"></i><b>${esc(tla(n))}</b></span>`;
+
+// ---------------------------------------------------------------- sources
+async function loadSources(){
+  const r = await fetch('/api/sessions').then(r => r.json()).catch(() => null);
+  if (!r) return;
+  const sel = $('#src');
+  const opts = [`<option value="live">● LIVE — ${esc(r.live.name || 'F1 live timing')}</option>`];
+  for (const m of r.recordings) opts.push(`<option value="${esc(m.slug)}">↺ ${esc(m.name || m.slug)} (${m.mb} MB)</option>`);
+  sel.innerHTML = opts.join('');
+  sel.value = S.src;
+  if (sel.value !== S.src) { sel.value = 'live'; S.src = 'live'; }
+}
+$('#src').onchange = e => { S.src = e.target.value; S.cursor = 0; S.p = null; S.disp = {}; S.lastGps = {}; S.mode = null; syncUrl(); poll(); };
+function syncUrl(){
+  const u = new URLSearchParams();
+  if (S.src !== 'live') { u.set('src', S.src); u.set('t', Math.round(S.cursor)); }
+  if (S.mode) u.set('mode', S.mode);
+  history.replaceState(null, '', '?' + u.toString());
+}
+document.querySelectorAll('#modeSeg button').forEach(b => b.onclick = () => { S.mode = b.dataset.m; syncUrl(); render(); });
+
+// replay controls
+$('#rPlay').onclick = () => { S.playing = !S.playing; $('#rPlay').textContent = S.playing ? '⏸' : '▶'; };
+$('#rSpeed').onchange = e => S.speed = +e.target.value;
+$('#rStart').onclick = () => { S.cursor = Math.max(0, S.cursor - 60); S.disp = {}; poll(); };
+$('#rPos').oninput = e => { S.cursor = +e.target.value; S.disp = {}; S.lastGps = {}; $('#rTime').textContent = fmtT(S.cursor); };
+$('#rPos').onchange = () => poll();
+
+// ---------------------------------------------------------------- polling
+async function poll(){
+  if (S.inflight) return;
+  S.inflight = true;
+  try {
+    let url = '/api/state?src=' + encodeURIComponent(S.src);
+    if (S.src !== 'live') url += '&t=' + S.cursor.toFixed(2);
+    const p = await fetch(url).then(r => r.json());
+    if (p.error) throw new Error(p.error);
+    S.p = p; S.fetchedAt = performance.now();
+    const k = p.session.circuit_key;
+    if (k && (k + '_' + p.session.year) !== S.trackKey) { S.trackKey = k + '_' + p.session.year; loadTrack(k, p.session.year); }
+    ingestGps();
+    render();
+  } catch (e) { $('#liveTxt').textContent = 'error: ' + e.message; }
+  S.inflight = false;
+}
+function tick(){
+  const now = performance.now(), dt = (now - S.lastTick) / 1000; S.lastTick = now;
+  if (S.src !== 'live' && S.playing && S.p?.replay) {
+    S.cursor = Math.min(S.p.replay.duration, S.cursor + dt * S.speed);
+    if (Math.round(S.cursor) % 15 === 0) syncUrl();
+  }
+  poll();
+}
+setInterval(tick, 1000);
+
+// ---------------------------------------------------------------- track
+async function loadTrack(key, year){
+  const t = await fetch(`/api/track?key=${key}&year=${year}`).then(r => r.json()).catch(() => null);
+  if (!t || !t.x) { S.track = null; drawTrack(); return; }
+  const rot = (t.rotation || 0) * Math.PI / 180, c = Math.cos(rot), s = Math.sin(rot);
+  const R = (x, y) => [x * c - y * s, -(x * s + y * c)];
+  const pts = t.x.map((x, i) => R(x, t.y[i]));
+  // drop a duplicated closing point
+  const L = pts.length;
+  if (Math.hypot(pts[0][0]-pts[L-1][0], pts[0][1]-pts[L-1][1]) < 1) pts.pop();
+  const cum = [0];
+  for (let i = 1; i <= pts.length; i++) { const a = pts[i-1], b = pts[i % pts.length]; cum.push(cum[i-1] + Math.hypot(b[0]-a[0], b[1]-a[1])); }
+  S.track = {raw: t, R, pts, cum, corners: (t.corners || []).map(k => {
+    const a = (k.angle || 0) * Math.PI / 180, off = 520;
+    return {n: k.number, l: k.letter || '', p: R(k.trackPosition.x + Math.cos(a) * off, k.trackPosition.y + Math.sin(a) * off)};
+  })};
+  drawTrack();
+}
+function drawTrack(){
+  const svg = $('#map');
+  svg.innerHTML = '';
+  const T = S.track;
+  if (!T) { svg.setAttribute('viewBox', '0 0 100 30'); svg.innerHTML = '<text x="50" y="15" text-anchor="middle" fill="#5d6d82" font-size="4">track layout unavailable</text>'; return; }
+  const xs = T.pts.map(p => p[0]).concat(T.corners.map(c => c.p[0])), ys = T.pts.map(p => p[1]).concat(T.corners.map(c => c.p[1]));
+  const pad = 700, x0 = Math.min(...xs) - pad, y0 = Math.min(...ys) - pad, w = Math.max(...xs) - x0 + pad, h = Math.max(...ys) - y0 + pad;
+  svg.setAttribute('viewBox', `${x0} ${y0} ${w} ${h}`);
+  const k = Math.max(w, h) / 1000;   // scale for strokes
+  S.k = k;
+  const d = 'M' + T.pts.map(p => p[0].toFixed(0) + ',' + p[1].toFixed(0)).join('L') + 'Z';
+  svg.insertAdjacentHTML('beforeend', `<path class="trk" d="${d}" style="stroke-width:${22*k}"/><path class="trk2" d="${d}" style="stroke-width:${13*k}"/><g id="secg"></g>`);
+  for (const c of T.corners) svg.insertAdjacentHTML('beforeend', `<text class="corner" x="${c.p[0]}" y="${c.p[1]}" style="font-size:${17*k}px">${c.n}${esc(c.l)}</text>`);
+  // start/finish
+  const a = T.pts[0], b = T.pts[1], ang = Math.atan2(b[1]-a[1], b[0]-a[0]) + Math.PI/2, L2 = 26*k;
+  svg.insertAdjacentHTML('beforeend', `<line x1="${a[0]-Math.cos(ang)*L2}" y1="${a[1]-Math.sin(ang)*L2}" x2="${a[0]+Math.cos(ang)*L2}" y2="${a[1]+Math.sin(ang)*L2}" stroke="#fff" stroke-width="${5*k}"/>`);
+  svg.insertAdjacentHTML('beforeend', '<g id="cars"></g>');
+  drawSectors();
+}
+function drawSectors(){
+  const g = $('#secg'); if (!g || !S.track || !S.p) return;
+  const at = S.p.session.sectors_at || [1/3, 2/3], k = S.k;
+  const cols = ['#ff4d6d', '#2fb4ff', '#ffd166'];
+  const marks = [0, ...at, 1];
+  let h = '';
+  for (let i = 0; i < 3; i++) {
+    const pts = [];
+    for (let f = marks[i]; f <= marks[i+1] + 1e-9; f += 0.004) pts.push(at2xy(Math.min(f, marks[i+1])));
+    h += `<polyline points="${pts.map(p => p[0].toFixed(0)+','+p[1].toFixed(0)).join(' ')}" fill="none" stroke="${cols[i]}" stroke-opacity=".35" stroke-width="${3*k}"/>`;
+  }
+  g.innerHTML = h;
+}
+// progress fraction (time-based, index-proportional) -> xy
+function at2xy(f){
+  const P = S.track.pts, n = P.length;
+  f = ((f % 1) + 1) % 1;
+  const x = f * n, i = Math.floor(x), r = x - i, a = P[i % n], b = P[(i + 1) % n];
+  return [a[0] + (b[0]-a[0]) * r, a[1] + (b[1]-a[1]) * r];
+}
+// project xy (raw F1 coords) onto the polyline -> progress fraction
+function xy2at(x, y){
+  const [px, py] = S.track.R(x, y), P = S.track.pts, n = P.length;
+  let best = 1e18, bf = 0;
+  for (let i = 0; i < n; i++) {
+    const a = P[i], b = P[(i+1) % n], dx = b[0]-a[0], dy = b[1]-a[1], L = dx*dx + dy*dy || 1;
+    let u = ((px-a[0])*dx + (py-a[1])*dy) / L; u = Math.max(0, Math.min(1, u));
+    const qx = a[0] + u*dx - px, qy = a[1] + u*dy - py, d = qx*qx + qy*qy;
+    if (d < best) { best = d; bf = (i + u) / n; }
+  }
+  return bf;
+}
+function ingestGps(){
+  if (!S.track || !S.p) return;
+  for (const d of S.p.drivers) {
+    if (!d.xy) continue;
+    const f = xy2at(d.xy[0], d.xy[1]), t = d.xy[2], prev = S.lastGps[d.num];
+    let rate = prev && t > prev.t ? (((f - prev.f) % 1 + 1.5) % 1 - 0.5) / (t - prev.t) : 0;
+    if (!(rate > 0 && rate < 0.04)) rate = prev?.rate || 0;
+    S.lastGps[d.num] = {f, t, rate};
+    d.prog = {base: f, t0: t, rate, cap: f + rate * 2.5, gps: true};
+  }
+}
+function serverNow(){
+  if (!S.p) return 0;
+  const el = (performance.now() - S.fetchedAt) / 1000;
+  return S.p.now + el * (S.src === 'live' ? 1 : (S.playing ? S.speed : 0));
+}
+function animate(){
+  requestAnimationFrame(animate);
+  const g = $('#cars'); if (!g || !S.track || !S.p) return;
+  const now = serverNow(), k = S.k, mode = curMode();
+  const order = [...S.p.drivers].sort((a, b) => (b.pos || 99) - (a.pos || 99));
+  let h = '';
+  for (const d of order) {
+    if (!d.prog) continue;
+    const garage = d.in_pit && d.prog.rate === 0 && mode !== 'race';
+    if (garage || (d.retired && mode !== 'race')) { delete S.disp[d.num]; continue; }
+    let f = Math.min(d.prog.base + d.prog.rate * (now - d.prog.t0), d.prog.cap);
+    const cur = S.disp[d.num];
+    if (cur != null) {
+      let diff = (((f - cur) % 1) + 1.5) % 1 - 0.5;
+      if (Math.abs(diff) > 0.08) f = f; else f = cur + diff * 0.25;
+    }
+    f = ((f % 1) + 1) % 1;
+    S.disp[d.num] = f;
+    let [x, y] = at2xy(f);
+    const pit = d.in_pit || d.prog.pit;
+    if (pit) { // nudge pit-lane cars off the racing line
+      const [x2, y2] = at2xy(f + 0.002); const a = Math.atan2(y2 - y, x2 - x) + Math.PI/2;
+      x += Math.cos(a) * 34 * k; y += Math.sin(a) * 34 * k;
+    }
+    const sel = S.sel.has(d.num), dimmed = (mode !== 'race' && d.kind && d.kind !== 'push' && d.kind !== 'lap') || pit;
+    const r = (sel ? 13 : 10) * k, op = d.stopped || d.retired ? .35 : dimmed ? .55 : 1;
+    const lead = mode === 'race' && d.pos === 1;
+    h += `<g class="car" data-num="${d.num}" opacity="${op}" transform="translate(${x.toFixed(0)},${y.toFixed(0)})">`
+      + `<circle r="${r}" fill="${pit ? '#0b0f14' : d.color}" stroke="${lead ? '#fff' : (pit ? d.color : '#0b0f14')}" stroke-width="${(lead || pit ? 4 : 2.5) * k}"/>`
+      + `<text x="${r + 4*k}" y="0" style="font-size:${(sel ? 19 : 15)*k}px" fill="${sel ? '#fff' : '#c9d4e0'}" stroke="#0b0f14" stroke-width="${4*k}" paint-order="stroke">${esc(d.tla)}</text></g>`;
+  }
+  g.innerHTML = h;
+}
+requestAnimationFrame(animate);
+$('#map').addEventListener('click', e => { const c = e.target.closest('.car'); if (c) toggleSel(c.dataset.num); });
+function toggleSel(n){ S.sel.has(n) ? S.sel.delete(n) : S.sel.add(n); render(); }
+
+// ---------------------------------------------------------------- render
+function curMode(){
+  if (S.mode) return S.mode;
+  const t = S.p?.session?.type || '';
+  return (t === 'race' || t === 'sprint') ? 'race' : 'quali';
+}
+function render(){
+  const p = S.p; if (!p) return;
+  const s = p.session, mode = curMode();
+  document.querySelectorAll('#modeSeg button').forEach(b => b.classList.toggle('on', b.dataset.m === mode));
+  $('#raceGrid').style.display = mode === 'race' ? '' : 'none';
+  $('#qualiGrid').style.display = mode === 'race' ? 'none' : '';
+  const nice = {race:'Race', sprint:'Sprint', quali:'Qualifying', sprint_quali:'Sprint Qualifying', practice:'Practice'}[s.type] || s.name;
+  $('#sessTitle').innerHTML = `<b style="color:var(--text)">${esc(s.meeting)}</b> · ${esc(s.name || nice)} · ${esc(s.circuit)}`;
+  document.title = `PITWALL · ${s.meeting} ${s.name}`;
+  // live / replay indicators
+  const isLive = S.src === 'live';
+  $('#rbar').classList.toggle('show', !isLive);
+  if (isLive) {
+    const on = p.conn?.connected && s.status === 'Started';
+    $('#liveDot').classList.toggle('on', !!on);
+    $('#liveTxt').textContent = p.conn?.connected ? (s.status || 'connected') + (p.conn.age != null ? ` · ${p.conn.age}s` : '') : ('offline' + (p.conn?.error ? ': ' + p.conn.error : ''));
+  } else if (p.replay) {
+    $('#liveDot').classList.remove('on');
+    $('#liveTxt').textContent = 'replay';
+    const r = $('#rPos'); r.max = Math.round(p.replay.duration);
+    if (document.activeElement !== r) r.value = Math.round(S.cursor);
+    $('#rTime').textContent = fmtT(S.cursor) + ' / ' + fmtT(p.replay.duration);
+    const mk = p.replay.markers.map(m => `<button data-t="${m.t}">${esc(m.label)} ${fmtT(m.t)}</button>`).join('');
+    if ($('#rMarks').dataset.k !== mk) { $('#rMarks').innerHTML = mk; $('#rMarks').dataset.k = mk;
+      $('#rMarks').querySelectorAll('button').forEach(b => b.onclick = () => { S.cursor = Math.max(0, +b.dataset.t - 5); S.disp = {}; S.lastGps = {}; poll(); }); }
+  }
+  // banner
+  const code = s.track?.code, bn = $('#banner');
+  const bmap = {'4': ['sc', 'SAFETY CAR'], '6': ['vsc', 'VIRTUAL SAFETY CAR'], '7': ['vsc', 'VSC ENDING'], '5': ['red', 'RED FLAG'], '2': ['yellow', 'YELLOW FLAG']};
+  const bb = s.status === 'Aborted' ? ['red', 'SESSION SUSPENDED'] : s.status === 'Finished' || s.status === 'Finalised' || s.status === 'Ends' ? ['yellow', 'CHEQUERED FLAG'] : bmap[code];
+  bn.className = 'banner' + (bb ? ' show ' + bb[0] : ''); bn.textContent = bb?.[1] || '';
+  // header of map card
+  if (mode === 'race') {
+    $('#hTitle').textContent = nice;
+    $('#hBig').textContent = s.lap ? `LAP ${s.lap}${s.total_laps ? ' / ' + s.total_laps : ''}` : '';
+  } else {
+    $('#hTitle').textContent = s.part ? 'Q' + s.part : nice;
+    $('#hBig').textContent = s.clock != null ? fmtT(s.clock) : '';
+  }
+  const w = s.weather || {};
+  $('#hChips').innerHTML = `<span class="chip t-${esc(code)}">${esc(s.track?.label || '')}</span>`
+    + (w.AirTemp ? `<span class="chip">Air <b>${w.AirTemp}°</b></span><span class="chip">Track <b>${w.TrackTemp}°</b></span>` : '')
+    + (w.Rainfall && w.Rainfall !== '0' ? '<span class="chip" style="color:#8fbaff;border-color:#2f7bff88">🌧 Rain</span>' : '')
+    + (w.WindSpeed ? `<span class="chip hide-s">Wind <b>${w.WindSpeed} m/s</b></span>` : '');
+  const inPit = p.drivers.filter(d => d.in_pit && !d.retired);
+  $('#pitList').innerHTML = inPit.length ? `<b style="color:var(--mute)">${mode === 'race' ? 'In pit lane' : 'In garage / pit'}:</b> ` + inPit.map(d => `<span style="color:${d.color}">${esc(d.tla)}</span>`).join(' · ') : '';
+  $('#mapLegend').innerHTML = (p.gps ? '<span>📡 GPS positions</span>' : `<span title="F1's free feed has no GPS. Cars are placed from their last mini-sector crossing and their current pace.">≈ Positions estimated from mini-sector timing${s.calibrated ? ' (calibrated)' : ''}</span>`)
+    + '<span><i style="background:#ff4d6d"></i>S1</span><span><i style="background:#2fb4ff"></i>S2</span><span><i style="background:#ffd166"></i>S3</span>'
+    + (mode === 'race' ? '<span>white ring = leader · hollow = pit lane</span>' : '<span>faded = out/in/cool lap</span>');
+  drawSectors();
+  if (mode === 'race') renderRace(); else renderQuali();
+}
+
+// ---------------------------------------------------------------- tower
+function sectorCell(sc, showPrev){
+  if (!sc) return '<td></td>';
+  const v = sc.v || (showPrev ? sc.prev : '');
+  const cls = !sc.v ? 'old' : sc.ob ? 'ob' : sc.pb ? 'pb' : '';
+  return `<td class="mono ${cls}">${esc(v)}</td>`;
+}
+function segBar(d){
+  return '<span class="segs">' + d.sectors.map((sc, i) => (i ? '<i class="gap"></i>' : '') + sc.segs.map(s => `<i class="s${s}"></i>`).join('')).join('') + '</span>';
+}
+function rowEvents(){
+  $('#tower').querySelectorAll('tr[data-num]').forEach(tr => tr.onclick = () => toggleSel(tr.dataset.num));
+}
+function renderRaceTower(){
+  const p = S.p, fl = p.race?.fastest;
+  let h = '<tr><th>P</th><th></th><th>Driver</th><th>Gap</th><th>Int</th><th>Last</th><th class="hide-s">Best</th><th>Tyre</th><th>Pit</th></tr>';
+  for (const d of p.drivers) {
+    const chg = d.grid && d.pos ? d.grid - d.pos : null;
+    let status = '';
+    if (d.retired) status = '<span class="tag ret">OUT</span>';
+    else if (d.stopped) status = '<span class="tag ret">STOP</span>';
+    else if (d.in_pit) status = '<span class="tag pit">PIT</span>';
+    else if (d.pit_out) status = '<span class="tag out">OUT LAP</span>';
+    const intv = d.pos === 1 ? '' : (d.int_s != null && d.int_s < 1 ? `<span class="inr">${esc(d.int)}</span>` : esc(d.int));
+    h += `<tr data-num="${d.num}" class="${S.sel.has(d.num) ? 'sel' : ''} ${d.retired ? 'ko' : ''}">
+      <td class="pos">${d.pos ?? ''}</td>
+      <td class="chg ${chg > 0 ? 'up' : chg < 0 ? 'dn' : ''}">${chg ? (chg > 0 ? '▲' : '▼') + Math.abs(chg) : ''}</td>
+      <td><span class="drv"><i style="background:${d.color}"></i><b>${esc(d.tla)}</b><small class="hide-s">${esc(d.team)}</small></span></td>
+      <td class="mono">${status || esc(d.pos === 1 ? (d.gap || 'Leader') : d.gap)}</td>
+      <td class="mono">${status ? '' : intv}</td>
+      <td class="mono ${d.last_lap.ob ? 'ob' : d.last_lap.pb ? 'pb' : ''}">${esc(d.last_lap.v)}</td>
+      <td class="mono hide-s ${fl && fl.num === d.num ? 'ob' : ''}">${esc(d.best.v)}</td>
+      <td>${tyre(d.tyre)}</td><td class="mono">${d.pits || ''}</td></tr>`;
+  }
+  $('#tower').innerHTML = h; rowEvents();
+  $('#towerTitle').firstChild.textContent = 'Timing ';
+  $('#towerNote').textContent = fl ? `Fastest lap: ${tla(fl.num)} ${fmtLap(fl.lt)} (L${fl.lap})` : '';
+}
+function renderQualiTower(){
+  const p = S.p, q = p.quali || {}, adv = q.adv, liveBy = Object.fromEntries((q.live || []).map(l => [l.num, l]));
+  const isQ = !!q.part;
+  let h = `<tr><th>P</th><th></th><th>Driver</th><th>${isQ ? 'Q' + q.part : 'Best'}</th><th>Gap</th>${adv ? '<th title="Gap to the last safe position">Δ cut</th>' : ''}<th>S1</th><th>S2</th><th>S3</th><th style="text-align:left">Now</th><th>Tyre</th></tr>`;
+  const rows = [...p.drivers];
+  rows.forEach((d, i) => {
+    const qq = d.q || {};
+    let now = '';
+    const lv = liveBy[d.num];
+    if (d.ko) now = '<span class="tag ko">OUT</span>';
+    else if (d.retired || d.stopped) now = '<span class="tag ret">STOP</span>';
+    else if (d.in_pit) now = '<span class="tag pit">' + (d.prog && d.prog.rate === 0 ? 'GARAGE' : 'PIT') + '</span>';
+    else if (lv) now = `<span class="tag push">PUSH</span> ${segBar(d)} ${lv.delta != null ? `<span class="pill ${lv.delta < 0 ? 'g' : 'b'}">${sgn(lv.delta)}</span>` : ''} ${lv.proj_pos ? `<b class="mono">→P${lv.proj_pos}</b>` : ''}`;
+    else if (d.kind === 'out' || d.pit_out) now = '<span class="tag out">OUT LAP</span> ' + segBar(d);
+    else if (d.kind) now = '<span class="tag">' + (d.kind === 'in' ? 'IN LAP' : d.kind === 'cool' ? 'COOL' : 'LAP') + '</span> ' + segBar(d);
+    const cut = adv && d.pos === adv;
+    h += `<tr data-num="${d.num}" class="${S.sel.has(d.num) ? 'sel' : ''} ${d.ko ? 'ko' : ''} ${cut ? 'cutline' : ''}">
+      <td class="pos">${d.pos ?? ''}</td><td></td>
+      <td><span class="drv"><i style="background:${d.color}"></i><b>${esc(d.tla)}</b><small class="hide-s">${esc(d.team)}</small></span></td>
+      <td class="mono">${qq.best ? fmtLap(qq.best) : ''}</td>
+      <td class="mono">${qq.gap_p1 ? '+' + qq.gap_p1.toFixed(3) : ''}</td>
+      ${adv ? `<td class="mono ${qq.gap_cut > 0 ? 'dn' : 'up'}">${qq.gap_cut != null && d.pos !== adv ? sgn(qq.gap_cut) : ''}</td>` : ''}
+      ${d.sectors.map(sc => sectorCell(sc, true)).join('')}
+      <td style="text-align:left">${now}</td><td>${tyre(d.tyre)}</td></tr>`;
+  });
+  $('#tower').innerHTML = h; rowEvents();
+  $('#towerNote').textContent = adv ? `top ${adv} go through · red line = cut` : '';
+}
+
+// ---------------------------------------------------------------- charts
+function chart(el, o){
+  const W = Math.max(280, el.clientWidth || 600), H = o.h || 260, m = {l: 38, r: o.rpad || 34, t: 10, b: 24};
+  const iw = W - m.l - m.r, ih = H - m.t - m.b;
+  const X = v => m.l + (v - o.x0) / ((o.x1 - o.x0) || 1) * iw;
+  const Y = v => o.inv ? m.t + (v - o.y0) / ((o.y1 - o.y0) || 1) * ih : m.t + ih - (v - o.y0) / ((o.y1 - o.y0) || 1) * ih;
+  let s = `<svg class="ch" width="${W}" height="${H}">`;
+  for (const b of (o.bands || [])) s += `<rect x="${X(b[0])}" y="${m.t}" width="${Math.max(1, X(b[1]) - X(b[0]))}" height="${ih}" fill="${b[2] || '#e8c54718'}"/>`;
+  for (const t of o.yt) s += `<line class="ax" x1="${m.l}" x2="${W - m.r}" y1="${Y(t)}" y2="${Y(t)}"/><text x="${m.l - 5}" y="${Y(t) + 3}" text-anchor="end">${o.yf ? o.yf(t) : t}</text>`;
+  for (const t of o.xt) s += `<text x="${X(t)}" y="${H - 6}" text-anchor="middle">${o.xf ? o.xf(t) : t}</text>`;
+  const ser = [...o.series].sort((a, b) => (a.hl ? 1 : 0) - (b.hl ? 1 : 0));
+  for (const se of ser) {
+    const pts = se.pts.filter(p => p[1] != null && p[1] >= Math.min(o.y0, o.y1) && p[1] <= Math.max(o.y0, o.y1));
+    if (!pts.length) continue;
+    if (se.dots) { for (const p of pts) s += `<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="${se.r || 2.6}" fill="${p[2] ? 'none' : se.color}" stroke="${se.color}" stroke-width="1.2" opacity="${p[3] ?? se.op ?? 1}"/>`; }
+    else s += `<polyline points="${pts.map(p => X(p[0]).toFixed(1) + ',' + Y(p[1]).toFixed(1)).join(' ')}" fill="none" stroke="${se.color}" stroke-width="${se.hl ? 2.6 : 1.4}" opacity="${se.op ?? 1}" ${se.step ? '' : 'stroke-linejoin="round"'}/>`;
+    if (se.label) { const lp = pts[pts.length - 1]; s += `<text x="${X(lp[0]) + 4}" y="${Y(lp[1]) + 3}" fill="${se.color}" style="fill:${se.color};font-weight:700;font-family:var(--mono)" opacity="${se.op ?? 1}">${esc(se.label)}</text>`; }
+  }
+  el.innerHTML = s + '</svg>';
+}
+const ticks = (a, b, n = 6) => { const st = Math.max(1, Math.ceil((b - a) / n)); const o = []; for (let v = Math.ceil(a / st) * st; v <= b; v += st) o.push(v); return o; };
+const nice = (a, b, n = 5) => { const span = b - a || 1, st0 = span / n, mag = 10 ** Math.floor(Math.log10(st0)); const st = [1, 2, 2.5, 5, 10].map(x => x * mag).find(x => x >= st0); const o = []; for (let v = Math.ceil(a / st) * st; v <= b + 1e-9; v += st) o.push(+v.toFixed(6)); return o; };
+const focusSet = () => { if (S.sel.size) return S.sel; return new Set(S.p.drivers.slice(0, 5).map(d => d.num)); };
+
+// ---------------------------------------------------------------- race view
+function renderRace(){
+  renderRaceTower();
+  const p = S.p, r = p.race; if (!r) return;
+  const hl = focusSet(), total = p.session.total_laps || 0;
+  const maxLap = Math.max(1, total ? 0 : 1, ...Object.values(r.lapchart).flatMap(a => a.map(x => x[0])));
+  const xEnd = Math.max(maxLap, Math.min(total || maxLap, maxLap + 3));
+  const nD = p.drivers.length || 20;
+  const sel = S.sel.size > 0;
+  // lap chart
+  chart($('#cLap'), {x0: 0, x1: xEnd, y0: 1, y1: nD, inv: true, h: 300, rpad: 40, xt: ticks(0, xEnd, 10), yt: ticks(1, nD, 10),
+    series: p.drivers.map(d => ({pts: r.lapchart[d.num] || [], color: d.color, hl: S.sel.has(d.num), op: sel && !S.sel.has(d.num) ? .22 : .95, label: d.tla}))});
+  // gap chart
+  const gaps = p.drivers.flatMap(d => (r.gaps[d.num] || []).map(x => x[1]));
+  const gMax = Math.min(gaps.length ? Math.max(...gaps) : 30, 120) || 10;
+  chart($('#cGap'), {x0: 0, x1: xEnd, y0: 0, y1: gMax, inv: true, h: 260, rpad: 40, xt: ticks(0, xEnd, 10), yt: nice(0, gMax), yf: v => v + 's',
+    series: p.drivers.map(d => ({pts: r.gaps[d.num] || [], color: d.color, hl: S.sel.has(d.num), op: hl.has(d.num) ? .95 : .18, label: hl.has(d.num) ? d.tla : null}))});
+  // pace chart
+  const lts = [...hl].flatMap(n => (r.laptimes[n] || []).filter(x => !x[2]).map(x => x[1]));
+  if (lts.length) {
+    const sorted = [...lts].sort((a, b) => a - b), lo = sorted[0], med = sorted[Math.floor(sorted.length / 2)];
+    const y0 = Math.floor((lo - .4) * 2) / 2, y1 = Math.ceil(Math.min(med * 1.08, lo + 8) * 2) / 2;
+    chart($('#cPace'), {x0: 0, x1: xEnd, y0, y1, h: 260, rpad: 40, xt: ticks(0, xEnd, 10), yt: nice(y0, y1), yf: v => fmtLap(v).replace(/\.\d+$/, m => m.slice(0, 2)),
+      series: [...hl].flatMap(n => [
+        {pts: (r.laptimes[n] || []).filter(x => x[2] !== 1).map(x => [x[0], x[1]]), color: col(n), hl: true, op: .8, label: tla(n)},
+        {pts: (r.laptimes[n] || []).map(x => [x[0], x[1], x[2] === 1, x[2] === 2 ? .3 : 1]), color: col(n), dots: true}])});
+  } else $('#cPace').innerHTML = '<div class="empty">Lap times appear as laps complete.</div>';
+  // strategy
+  const sw = Math.max(280, $('#cStrat').clientWidth || 600), rowH = 17, lw = 46, sx = l => lw + l / Math.max(xEnd, 1) * (sw - lw - 10);
+  const C = {SOFT: 'var(--soft)', MEDIUM: 'var(--medium)', HARD: 'var(--hard)', INTERMEDIATE: 'var(--inter)', WET: 'var(--wet)'};
+  let st = `<svg class="ch" width="${sw}" height="${p.drivers.length * rowH + 22}">`;
+  p.drivers.forEach((d, i) => {
+    const y = i * rowH + 2;
+    st += `<text x="0" y="${y + 11}" style="fill:${d.color};font-family:var(--mono);font-weight:700">${esc(d.tla)}</text>`;
+    for (const s2 of d.stints) {
+      const x0 = sx(s2.from - 1), x1 = sx(s2.from - 1 + Math.max(s2.laps, .3));
+      st += `<rect x="${x0}" y="${y}" width="${Math.max(2, x1 - x0 - 1.5)}" height="${rowH - 5}" rx="3" fill="${C[s2.c] || '#555'}" opacity="${s2.new ? .9 : .55}"/>`;
+      if (x1 - x0 > 22) st += `<text x="${(x0 + x1) / 2}" y="${y + 9.5}" text-anchor="middle" style="fill:#0b0f14;font-weight:700;font-size:9.5px">${s2.laps}</text>`;
+    }
+  });
+  for (const t of ticks(0, xEnd, 10)) st += `<text x="${sx(t)}" y="${p.drivers.length * rowH + 16}" text-anchor="middle">${t}</text>`;
+  $('#cStrat').innerHTML = st + '</svg><div class="note">faded = used set at fit · numbers = laps on that set</div>';
+  // battles / catching
+  $('#cBattles').innerHTML = r.battles.length ? r.battles.map(b => `<div class="it">${dchip(b.att)}<span class="sub">on</span>${dchip(b.def)}<span class="sub">for P${b.pos}</span>
+     <span class="m"><b style="color:var(--good)">${b.int.toFixed(3)}s</b><br>${b.laps ? b.laps + ' lap' + (b.laps > 1 ? 's' : '') + ' close' : ''}${b.trend != null ? ` · ${b.trend < 0 ? 'closing ' : 'drifting +'}${Math.abs(b.trend).toFixed(2)}` : ''}</span></div>`).join('') : '<div class="empty">Nobody within a second right now.</div>';
+  $('#cCatch').innerHTML = r.catch.length ? r.catch.map(c => `<div class="it">${dchip(c.num)}<span class="sub">→</span>${dchip(c.target)}
+     <span class="m">${c.per_lap.toFixed(2)}s/lap · gap ${c.int.toFixed(1)}s<br><b style="color:var(--text)">${c.int > 1 ? 'in 1s range ~' + Math.max(1, Math.ceil((c.int - 1) / c.per_lap)) + ' laps' : 'in range'}</b></span></div>`).join('') : '<div class="empty">Needs a few clean laps.</div>';
+  // pit window
+  $('#plNote').textContent = `pit loss ${r.pitloss}s` + (p.session.track.code === '4' ? ' (SC)' : ['6', '7'].includes(p.session.track.code) ? ' (VSC)' : '');
+  $('#cWindow').innerHTML = r.window.length ? '<table class="tower"><tr><th>Driver</th><th></th><th>Rejoins</th><th>Behind</th><th>Ahead of</th></tr>' + r.window.map(w => `<tr>
+     <td>${dchip(w.num)}</td><td class="chg ${w.lose > 1 ? 'dn' : 'up'}">P${w.pos}→</td><td class="mono"><b>P${w.proj}</b></td>
+     <td class="mono">${w.ahead ? esc(tla(w.ahead)) + ' +' + w.gap_ahead.toFixed(1) : ''}</td><td class="mono">${w.behind ? esc(tla(w.behind)) + ' ' + w.gap_behind.toFixed(1) : ''}</td></tr>`).join('') + '</table><div class="note">If they pitted this lap: where they would rejoin, and the gaps around them. Pit loss from MultiViewer, adjusted for SC/VSC.</div>' : '<div class="empty">Waiting for gaps.</div>';
+  // pace & deg
+  const lead = p.drivers[0], lp = lead && r.pace[lead.num]?.p5;
+  $('#cDeg').innerHTML = '<table class="tower"><tr><th>Driver</th><th></th><th>Last 5</th><th>vs P1</th><th>Deg/lap</th></tr>' + p.drivers.filter(d => r.pace[d.num]).map(d => {
+    const pc = r.pace[d.num], dv = lp ? pc.p5 - lp : null;
+    return `<tr data-num="${d.num}"><td>${dchip(d.num)}</td><td>${tyre(d.tyre)}</td><td class="mono">${fmtLap(pc.p5)}</td><td class="mono ${dv < 0 ? 'up' : ''}">${dv != null && d.num !== lead.num ? sgn(dv, 2) : ''}</td>
+      <td class="mono ${pc.deg > .08 ? 'dn' : ''}">${pc.deg != null ? sgn(pc.deg, 3) : ''}</td></tr>`;
+  }).join('') + '</table><div class="note">Deg = slope of clean lap times on the current set (not fuel-corrected; ~−0.03 to −0.06 s/lap fuel burn masks wear).</div>';
+  feed($('#cFeed'), p.events);
+  rcm($('#cRcm'), p.rcm);
+}
+function feed(el, evs){
+  const t0 = S.p.replay ? Date.parse(S.p.replay.start_utc) / 1000 : null;
+  const K = {pass: 'PASS', pit: 'PIT', fl: 'FAST', flag: 'FLAG', steward: 'STEW', out: 'OUT'};
+  el.innerHTML = evs.length ? [...evs].reverse().map(e => `<div class="ev ${e.k}"><span class="tm">${localT(e.t)}</span><span class="k">${K[e.k] || e.k}</span><span>${esc(e.txt)}</span></div>`).join('') : '<div class="empty">Overtakes, stops, fastest laps and flags will appear here.</div>';
+}
+function localT(t){
+  const s = S.p.session, off = s.gmt ? (s.gmt.startsWith('-') ? -1 : 1) * (parseInt(s.gmt.replace('-', '').slice(0, 2)) * 3600 + parseInt(s.gmt.replace('-', '').slice(3, 5)) * 60) : 0;
+  const d = new Date((t + off) * 1000);
+  return String(d.getUTCHours()).padStart(2, '0') + ':' + String(d.getUTCMinutes()).padStart(2, '0') + ':' + String(d.getUTCSeconds()).padStart(2, '0');
+}
+function rcm(el, msgs){
+  el.innerHTML = msgs.length ? [...msgs].reverse().map(m => {
+    const fl = m.Flag || '', c = /RED/.test(fl) ? 'var(--bad)' : /YELLOW/.test(fl) ? 'var(--gold)' : /GREEN|CLEAR/.test(fl) ? 'var(--good)' : /BLUE/.test(fl) ? 'var(--accent2)' : 'var(--mute)';
+    return `<div class="ev"><span class="tm">${esc((m.Utc || '').slice(11, 19))}</span><span class="k" style="color:${c}">${esc(fl || m.Category || '')}</span><span>${esc(m.Message)}</span></div>`;
+  }).join('') : '<div class="empty">No messages.</div>';
+}
+
+// ---------------------------------------------------------------- quali view
+function renderQuali(){
+  renderQualiTower();
+  const p = S.p, q = p.quali; if (!q) return;
+  const by = drvMap();
+  // live laps
+  $('#qLive').innerHTML = q.live.length ? q.live.sort((a, b) => b.g - a.g).map(l => {
+    const d = by[l.num];
+    return `<div class="it">${dchip(l.num)} ${segBar(d)}<span class="m">${l.delta != null ? `<span class="pill ${l.delta < 0 ? 'g' : 'b'}">${sgn(l.delta)}</span> ` : ''}${l.proj ? fmtLap(l.proj) : '—'}<br>${l.proj_pos ? '<b style="color:var(--text)">on for P' + l.proj_pos + '</b>' : ''}</span></div>`;
+  }).join('') : '<div class="empty">Nobody on a push lap right now.</div>';
+  // danger
+  $('#qCutNote').textContent = q.adv ? `P${q.adv} cut${q.cut ? ' · ' + fmtLap(q.cut) : ''}` : '';
+  $('#qDanger').innerHTML = q.adv ? (q.danger.length ? q.danger.map(x => `<div class="it" style="${x.out ? 'background:#ff547010' : ''}"><span class="mono" style="width:26px">P${x.rank}</span>${dchip(x.num)}
+     ${x.threats.length ? `<span class="tag out">threat: ${x.threats.map(tla).join(', ')}</span>` : ''}
+     <span class="m">${x.out ? `<span class="dn">needs ${x.need != null ? x.need.toFixed(3) + 's' : '—'}</span>` : `<span class="up">safe by ${x.margin != null ? x.margin.toFixed(3) + 's' : '—'}</span>`}</span></div>`).join('') : '<div class="empty">No times yet.</div>')
+    : '<div class="empty">Not a knockout session.</div>';
+  // ideal
+  const mx = Math.max(.3, ...q.ideal.map(x => x.left));
+  $('#qIdeal').innerHTML = q.ideal.length ? '<div class="list">' + [...q.ideal].sort((a, b) => b.left - a.left).map(x => `<div class="it">${dchip(x.num)}<div style="flex:1"><div class="bar"><div style="width:${Math.min(100, x.left / mx * 100)}%;background:${col(x.num)}"></div></div></div>
+     <span class="m">${fmtLap(x.ideal)}<br><b style="color:var(--warn)">${x.left.toFixed(3)}</b></span></div>`).join('') + '</div><div class="note">Ideal = sum of personal-best sectors. The gap is pace not yet put together in one lap.</div>' : '<div class="empty">Needs completed sectors.</div>';
+  // evolution
+  const ev = q.evo || [];
+  if (ev.length > 1) {
+    const t0 = ev[0][0], best = Math.min(...ev.map(e => e[3])), y1 = best * 1.07;
+    let run = Infinity; const bl = [];
+    for (const e of ev) { if (e[3] < run) { run = e[3]; } bl.push([(e[0] - t0) / 60, run]); }
+    const xm = (ev[ev.length - 1][0] - t0) / 60 + 1;
+    chart($('#qEvo'), {x0: 0, x1: xm, y0: Math.floor(best - .3), y1: Math.ceil(y1), h: 250, xt: ticks(0, Math.floor(xm), 8), xf: v => v + 'm', yt: nice(Math.floor(best - .3), Math.ceil(y1)), yf: v => fmtLap(v).slice(0, -2),
+      series: [{pts: bl, color: '#ffffff', op: .7}, ...Object.entries(ev.reduce((a, e) => ((a[e[2]] ||= []).push([(e[0] - t0) / 60, e[3]]), a), {})).map(([n, pts]) => ({pts, color: col(n), dots: true, r: S.sel.has(n) ? 4 : 2.6, op: S.sel.size && !S.sel.has(n) ? .25 : .9}))]});
+  } else $('#qEvo').innerHTML = '<div class="empty">Lap times will plot here as they come in.</div>';
+  // kings + traps
+  const K = q.kings || [];
+  $('#qKings').innerHTML = '<div class="list">' + ['S1', 'S2', 'S3'].map((s, i) => K[i] ? `<div class="it"><span class="tag">${s}</span>${dchip(K[i].num)}<span class="m ob">${K[i].v.toFixed(3)}</span></div>` : '').join('')
+    + (q.obs && q.obs.every(Boolean) ? `<div class="it"><span class="tag">IDEAL</span><span class="sub">best sectors combined</span><span class="m ob">${fmtLap(q.obs.reduce((a, b) => a + b, 0))}</span></div>` : '') + '</div>'
+    + (q.traps.length ? '<h3 style="margin-top:12px">Speed trap</h3><div class="list">' + q.traps.slice(0, 6).map((t, i) => `<div class="it"><span class="mono" style="width:18px">${i + 1}</span>${dchip(t.num)}<div style="flex:1"><div class="bar"><div style="width:${(t.st - q.traps[q.traps.length - 1].st + 3) / (q.traps[0].st - q.traps[q.traps.length - 1].st + 3) * 100}%;background:${col(t.num)}"></div></div></div><span class="m">${t.st} km/h</span></div>`).join('') + '</div>' : '');
+  // teammates
+  $('#qMates').innerHTML = q.mates.length ? q.mates.map(m => `<div class="it">${dchip(m.a)}<span class="sub">ahead of</span>${dchip(m.b)}<span class="m">${m.gap.toFixed(3)}s</span></div>`).join('') : '<div class="empty">Needs both cars on a time.</div>';
+  // parts
+  const hasParts = p.drivers.some(d => d.q_best && d.q_best.some(Boolean));
+  $('#qParts').innerHTML = hasParts ? '<table class="tower"><tr><th>P</th><th></th><th>Driver</th><th>Q1</th><th>Q2</th><th>Q3</th></tr>' + p.drivers.map(d => {
+    const qb = d.q_best || [], mins = [0, 1, 2].map(i => Math.min(...p.drivers.map(x => (x.q_best || [])[i] || Infinity)));
+    return `<tr><td class="pos">${d.pos ?? ''}</td><td></td><td>${dchip(d.num)}</td>${[0, 1, 2].map(i => `<td class="mono ${qb[i] && qb[i] === mins[i] ? 'ob' : ''}">${qb[i] ? fmtLap(qb[i]) : ''}</td>`).join('')}</tr>`;
+  }).join('') + '</table>' : '<div class="empty">No times yet.</div>';
+  rcm($('#qRcm'), p.rcm);
+}
+
+// ---------------------------------------------------------------- OpenF1 import
+$('#importBtn').onclick = () => { $('#imp').classList.add('show'); loadImp(); };
+$('#impClose').onclick = () => $('#imp').classList.remove('show');
+$('#impYear').onchange = loadImp;
+async function loadImp(){
+  $('#impList').innerHTML = 'Loading…';
+  const r = await fetch('/api/openf1/sessions?year=' + $('#impYear').value).then(r => r.json()).catch(e => ({error: e.message}));
+  if (r.error) { $('#impList').innerHTML = `<div class="empty">${esc(r.error)}</div>`; return; }
+  $('#impList').innerHTML = r.map(s => `<div class="sess"><b>${esc(s.meeting)}</b><span>${esc(s.name)}</span><span class="sub">${esc((s.date || '').slice(0, 10))}</span>
+    <span class="m">${s.slug ? `<button data-slug="${esc(s.slug)}">Open</button>` : `<button data-key="${s.session_key}">Import</button>`}</span></div>`).join('') || '<div class="empty">No sessions.</div>';
+  $('#impList').querySelectorAll('button[data-slug]').forEach(b => b.onclick = () => openRec(b.dataset.slug));
+  $('#impList').querySelectorAll('button[data-key]').forEach(b => b.onclick = () => doImport(b));
+}
+async function doImport(btn){
+  const k = btn.dataset.key; btn.disabled = true;
+  for (;;) {
+    const st = await fetch('/api/import?session_key=' + k).then(r => r.json());
+    btn.textContent = st.msg || st.state;
+    if (st.state === 'done') { await loadSources(); openRec(st.slug); return; }
+    if (st.state === 'error') { btn.textContent = 'failed: ' + st.msg; return; }
+    await new Promise(r => setTimeout(r, 1500));
+  }
+}
+async function openRec(slug){
+  $('#imp').classList.remove('show');
+  await loadSources();
+  S.src = slug; S.cursor = 0; S.p = null; S.disp = {}; S.lastGps = {}; S.mode = null; $('#src').value = slug; syncUrl(); poll();
+}
+
+window.addEventListener('resize', () => { if (S.p) render(); });
+loadSources().then(poll);
+setInterval(loadSources, 60000);
+</script>
+</body>
+</html>
